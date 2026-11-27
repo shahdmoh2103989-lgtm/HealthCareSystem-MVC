@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="HealthCare.BLL/HealthCare.BLL.csproj" />
+  <Project Path="HealthCare.DAL/HealthCare.DAL.csproj" />
+  <Project Path="HealthCare.PL/HealthCare.PL.csproj" />
+</Solution>
