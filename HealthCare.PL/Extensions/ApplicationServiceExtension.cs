@@ -1,6 +1,8 @@
 ﻿using HealthCare.BLL.Implementations;
 using HealthCare.BLL.Interfaces;
 using HealthCare.DAL.Data;
+using HealthCare.DAL.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace HealthCare.PL.Extensions
@@ -16,6 +18,10 @@ namespace HealthCare.PL.Extensions
                 options.UseSqlServer(
                     configuration.GetConnectionString("DefaultConnection"));
             });
+
+            services.AddIdentity<ApplicationUser, IdentityRole>()
+                .AddEntityFrameworkStores<ApplicationDbContext>()
+                .AddDefaultTokenProviders();
 
             services.AddScoped<IUnitOfWork, UnitOfWork>();
 
