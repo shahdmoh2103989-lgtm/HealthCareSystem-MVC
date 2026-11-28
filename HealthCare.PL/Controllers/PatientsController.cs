@@ -1,5 +1,7 @@
-﻿using HealthCare.BLL.Interfaces;
+﻿using AutoMapper;
+using HealthCare.BLL.Interfaces;
 using HealthCare.DAL.Models;
+using HealthCare.PL.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HealthCare.PL.Controllers
@@ -9,20 +11,30 @@ namespace HealthCare.PL.Controllers
         private const int PageSize = 10;
 
         private readonly IPatientService _patientService;
+        private readonly IMapper _mapper;
+        private readonly IWebHostEnvironment _webHostEnvironment;
 
-        public PatientsController(IPatientService patientService)
+        public PatientsController(
+            IPatientService patientService,
+            IMapper mapper,
+            IWebHostEnvironment webHostEnvironment)
         {
             _patientService = patientService;
+            _mapper = mapper;
+            _webHostEnvironment = webHostEnvironment;
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(int pageIndex = 1)
+        public async Task<IActionResult> Index(
+            string? searchValue, int pageIndex = 1)
         {
             var result = await _patientService.GetAllAsync(
-                pageIndex, PageSize);
+                searchValue, pageIndex, PageSize);
 
             if (!result.Successeded || result.Data is null)
                 return Problem(result.Error);
+
+            ViewBag.SearchValue = searchValue;
 
             return View(result.Data);
         }
@@ -30,58 +42,121 @@ namespace HealthCare.PL.Controllers
         [HttpGet]
         public IActionResult Create()
         {
-            return View();
+            return View(new PatientViewModel());
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Patient patient)
+        public async Task<IActionResult> Create(
+            PatientViewModel model)
         {
             if (!ModelState.IsValid)
-                return View(patient);
+                return View(model);
+
+            var patient = _mapper.Map<Patient>(model);
+
+            if (model.Image is not null)
+            {
+                patient.ImageName = await SaveImageAsync(model.Image);
+            }
 
             var result = await _patientService.CreateAsync(patient);
 
             if (!result.Successeded)
             {
                 ModelState.AddModelError(string.Empty, result.Error!);
-                return View(patient);
+                return View(model);
             }
 
             return RedirectToAction(nameof(Index));
         }
 
+        [HttpGet]
         public async Task<IActionResult> Details(int? id)
-            => await PatientControllerHandlerAsync(id, nameof(Details));
+        {
+            if (!id.HasValue)
+                return BadRequest();
+
+            var result = await _patientService.GetByIdAsync(id.Value);
+
+            if (!result.Successeded || result.Data is null)
+                return NotFound();
+
+            var model = _mapper.Map<PatientViewModel>(result.Data);
+
+            return View(model);
+        }
 
         [HttpGet]
         public async Task<IActionResult> Edit(int? id)
-            => await PatientControllerHandlerAsync(id, nameof(Edit));
+        {
+            if (!id.HasValue)
+                return BadRequest();
+
+            var result = await _patientService.GetByIdAsync(id.Value);
+
+            if (!result.Successeded || result.Data is null)
+                return NotFound();
+
+            var model = _mapper.Map<PatientViewModel>(result.Data);
+
+            return View(model);
+        }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, Patient patient)
+        public async Task<IActionResult> Edit(
+            int id, PatientViewModel model)
         {
-            if (id != patient.Id)
+            if (id != model.Id)
                 return BadRequest();
 
             if (!ModelState.IsValid)
-                return View(patient);
+                return View(model);
+
+            var patientResult = await _patientService.GetByIdAsync(id);
+
+            if (!patientResult.Successeded ||
+                patientResult.Data is null)
+                return NotFound();
+
+            var patient = patientResult.Data;
+            var oldImageName = patient.ImageName;
+
+            _mapper.Map(model, patient);
+
+            patient.ImageName = oldImageName;
+
+            if (model.Image is not null)
+            {
+                patient.ImageName = await SaveImageAsync(model.Image);
+            }
 
             var result = await _patientService.UpdateAsync(patient);
 
             if (!result.Successeded)
             {
                 ModelState.AddModelError(string.Empty, result.Error!);
-                return View(patient);
+                return View(model);
             }
 
             return RedirectToAction(nameof(Index));
         }
-
         [HttpGet]
         public async Task<IActionResult> Delete(int? id)
-            => await PatientControllerHandlerAsync(id, nameof(Delete));
+        {
+            if (!id.HasValue)
+                return BadRequest();
+
+            var result = await _patientService.GetByIdAsync(id.Value);
+
+            if (!result.Successeded || result.Data is null)
+                return NotFound();
+
+            var model = _mapper.Map<PatientViewModel>(result.Data);
+
+            return View(model);
+        }
 
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
@@ -95,18 +170,26 @@ namespace HealthCare.PL.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        private async Task<IActionResult> PatientControllerHandlerAsync(
-            int? id, string viewName)
+        private async Task<string> SaveImageAsync(IFormFile image)
         {
-            if (!id.HasValue)
-                return BadRequest();
+            var folderPath = Path.Combine(
+                _webHostEnvironment.WebRootPath,
+                "images",
+                "patients");
 
-            var result = await _patientService.GetByIdAsync(id.Value);
+            Directory.CreateDirectory(folderPath);
 
-            if (!result.Successeded || result.Data is null)
-                return NotFound();
+            var imageName = Guid.NewGuid().ToString()
+                + Path.GetExtension(image.FileName);
 
-            return View(viewName, result.Data);
+            var filePath = Path.Combine(folderPath, imageName);
+
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await image.CopyToAsync(stream);
+            }
+
+            return imageName;
         }
     }
 }

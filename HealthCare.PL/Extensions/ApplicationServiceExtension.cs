@@ -1,4 +1,5 @@
-﻿using HealthCare.BLL.Implementations;
+﻿using System.Reflection;
+using HealthCare.BLL.Implementations;
 using HealthCare.BLL.Interfaces;
 using HealthCare.BLL.Services;
 using HealthCare.DAL.Data;
@@ -14,6 +15,8 @@ namespace HealthCare.PL.Extensions
             this IServiceCollection services,
             IConfiguration configuration)
         {
+            services.AddControllersWithViews();
+
             services.AddDbContext<ApplicationDbContext>(options =>
             {
                 options.UseSqlServer(
@@ -29,6 +32,9 @@ namespace HealthCare.PL.Extensions
             services.AddScoped<IPatientService, PatientService>();
             services.AddScoped<IDoctorService, DoctorService>();
             services.AddScoped<IAppointmentService, AppointmentService>();
+
+            services.AddAutoMapper(config =>
+                config.AddMaps(Assembly.GetEntryAssembly()));
 
             return services;
         }

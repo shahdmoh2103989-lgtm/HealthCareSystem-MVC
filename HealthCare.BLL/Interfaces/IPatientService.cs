@@ -6,6 +6,7 @@ namespace HealthCare.BLL.Interfaces
     public interface IPatientService
     {
         Task<Result<PaginatedList<Patient>>> GetAllAsync(
+            string? searchValue,
             int pageIndex,
             int pageSize);
 

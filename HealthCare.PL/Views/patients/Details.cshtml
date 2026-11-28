@@ -1,4 +1,4 @@
-﻿@model HealthCare.DAL.Models.Patient
+﻿@model HealthCare.PL.ViewModels.PatientViewModel
 
 @{
     ViewData["Title"] = "Patient Details";
@@ -6,23 +6,42 @@
 
 <h1>Patient Details</h1>
 
-<div class="card">
-    <div class="card-body">
-        <h5 class="card-title">@Model.FullName</h5>
+<hr />
 
-        <p><strong>Email:</strong> @Model.Email</p>
-        <p><strong>Phone Number:</strong> @Model.PhoneNumber</p>
-        <p><strong>Age:</strong> @Model.Age</p>
-        <p><strong>Address:</strong> @Model.Address</p>
+<div>
+    @if (!string.IsNullOrEmpty(Model.ImageName))
+    {
+        <div class="mb-3">
+            <img src="~/images/patients/@Model.ImageName"
+                 width="150"
+                 height="150"
+                 style="object-fit: cover;" />
+        </div>
+    }
 
-        <a asp-action="Edit"
-           asp-route-id="@Model.Id"
-           class="btn btn-warning">
-            Edit
-        </a>
+    <dl class="row">
+        <dt class="col-sm-2">Full Name</dt>
+        <dd class="col-sm-10">@Model.FullName</dd>
 
-        <a asp-action="Index" class="btn btn-secondary">
-            Back to List
-        </a>
-    </div>
+        <dt class="col-sm-2">Email</dt>
+        <dd class="col-sm-10">@Model.Email</dd>
+
+        <dt class="col-sm-2">Phone Number</dt>
+        <dd class="col-sm-10">@Model.PhoneNumber</dd>
+
+        <dt class="col-sm-2">Age</dt>
+        <dd class="col-sm-10">@Model.Age</dd>
+
+        <dt class="col-sm-2">Address</dt>
+        <dd class="col-sm-10">@Model.Address</dd>
+    </dl>
+</div>
+
+<div>
+    <a asp-action="Edit" asp-route-id="@Model.Id"
+       class="btn btn-primary">Edit</a>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Back to List
+    </a>
 </div>

@@ -18,6 +18,8 @@ namespace HealthCare.DAL.Models
 
         public string? Address { get; set; }
 
+        public string? ImageName { get; set; }
+
         public ICollection<Appointment> Appointments { get; set; }
             = new List<Appointment>();
     }

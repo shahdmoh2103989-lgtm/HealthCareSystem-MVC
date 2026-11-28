@@ -26,7 +26,8 @@ namespace HealthCare.PL.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(int pageIndex = 1)
         {
-            var result = await _appointmentService.GetAllAsync(pageIndex, PageSize);
+            var result = await _appointmentService.GetAllAsync(
+                pageIndex, PageSize);
 
             if (!result.Successeded || result.Data is null)
                 return Problem(result.Error);
@@ -69,7 +70,8 @@ namespace HealthCare.PL.Controllers
         [HttpGet]
         public async Task<IActionResult> Details(int? id)
         {
-            return await AppointmentControllerHandlerAsync(id, nameof(Details));
+            return await AppointmentControllerHandlerAsync(
+                id, nameof(Details));
         }
 
         [HttpGet]
@@ -84,6 +86,7 @@ namespace HealthCare.PL.Controllers
                 return NotFound();
 
             await LoadPatientsAndDoctors();
+
             return View(result.Data);
         }
 
@@ -118,7 +121,8 @@ namespace HealthCare.PL.Controllers
         [HttpGet]
         public async Task<IActionResult> Delete(int? id)
         {
-            return await AppointmentControllerHandlerAsync(id, nameof(Delete));
+            return await AppointmentControllerHandlerAsync(
+                id, nameof(Delete));
         }
 
         [HttpPost, ActionName("Delete")]
@@ -148,8 +152,11 @@ namespace HealthCare.PL.Controllers
 
         private async Task LoadPatientsAndDoctors()
         {
-            var patientsResult = await _patientService.GetAllAsync(1, int.MaxValue);
-            var doctorsResult = await _doctorService.GetAllAsync(1, int.MaxValue);
+            var patientsResult = await _patientService.GetAllAsync(
+                null, 1, int.MaxValue);
+
+            var doctorsResult = await _doctorService.GetAllAsync(
+                1, int.MaxValue);
 
             ViewBag.Patients = new SelectList(
                 patientsResult.Data ?? Enumerable.Empty<Patient>(),

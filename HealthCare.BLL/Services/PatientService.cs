@@ -35,9 +35,11 @@ namespace HealthCare.BLL.Services
         }
 
         public async Task<Result<PaginatedList<Patient>>> GetAllAsync(
-            int pageIndex, int pageSize)
+            string? searchValue, int pageIndex, int pageSize)
         {
-            var patients = await _unitOfWork.Patients.GetAllAsync();
+            var patients = string.IsNullOrWhiteSpace(searchValue)
+                ? await _unitOfWork.Patients.GetAllAsync()
+                : await _unitOfWork.Patients.GetAllAsync(searchValue);
 
             var paginatedList = PaginatedList<Patient>.Create(
                 patients, pageIndex, pageSize);
