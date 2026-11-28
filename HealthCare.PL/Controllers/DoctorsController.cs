@@ -6,112 +6,106 @@ namespace HealthCare.PL.Controllers
 {
     public class DoctorsController : Controller
     {
-        private readonly IUnitOfWork _unitOfWork;
+        private const int PageSize = 10;
 
-        public DoctorsController(IUnitOfWork unitOfWork)
+        private readonly IDoctorService _doctorService;
+
+        public DoctorsController(IDoctorService doctorService)
         {
-            _unitOfWork = unitOfWork;
+            _doctorService = doctorService;
         }
 
-        // GET: Doctors
-        public async Task<IActionResult> Index()
+        [HttpGet]
+        public async Task<IActionResult> Index(int pageIndex = 1)
         {
-            var doctors = await _unitOfWork.Doctors.GetAllAsync();
+            var result = await _doctorService.GetAllAsync(pageIndex, PageSize);
 
-            return View(doctors);
+            if (!result.Successeded || result.Data is null)
+                return Problem(result.Error);
+
+            return View(result.Data);
         }
 
-        // GET: Doctors/Create
         [HttpGet]
         public IActionResult Create()
         {
             return View();
         }
 
-        // POST: Doctors/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Doctor doctor)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
+                return View(doctor);
+
+            var result = await _doctorService.CreateAsync(doctor);
+
+            if (!result.Successeded)
             {
-                await _unitOfWork.Doctors.CreateAsync(doctor);
-
-                await _unitOfWork.SaveChangesAsync();
-
-                return RedirectToAction(nameof(Index));
+                ModelState.AddModelError(string.Empty, result.Error!);
+                return View(doctor);
             }
 
-            return View(doctor);
+            return RedirectToAction(nameof(Index));
         }
 
-        // GET: Doctors/Edit/5
+        public async Task<IActionResult> Details(int? id)
+            => await DoctorControllerHandlerAsync(id, nameof(Details));
+
         [HttpGet]
-        public async Task<IActionResult> Edit(int id)
-        {
-            var doctor = await _unitOfWork.Doctors.GetAsync(id);
+        public async Task<IActionResult> Edit(int? id)
+            => await DoctorControllerHandlerAsync(id, nameof(Edit));
 
-            if (doctor == null)
-            {
-                return NotFound();
-            }
-
-            return View(doctor);
-        }
-
-        // POST: Doctors/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Doctor doctor)
         {
             if (id != doctor.Id)
+                return BadRequest();
+
+            if (!ModelState.IsValid)
+                return View(doctor);
+
+            var result = await _doctorService.UpdateAsync(doctor);
+
+            if (!result.Successeded)
             {
-                return NotFound();
+                ModelState.AddModelError(string.Empty, result.Error!);
+                return View(doctor);
             }
 
-            if (ModelState.IsValid)
-            {
-                _unitOfWork.Doctors.Update(doctor);
-
-                await _unitOfWork.SaveChangesAsync();
-
-                return RedirectToAction(nameof(Index));
-            }
-
-            return View(doctor);
+            return RedirectToAction(nameof(Index));
         }
 
-        // GET: Doctors/Delete/5
         [HttpGet]
-        public async Task<IActionResult> Delete(int id)
-        {
-            var doctor = await _unitOfWork.Doctors.GetAsync(id);
+        public async Task<IActionResult> Delete(int? id)
+            => await DoctorControllerHandlerAsync(id, nameof(Delete));
 
-            if (doctor == null)
-            {
-                return NotFound();
-            }
-
-            return View(doctor);
-        }
-
-        // POST: Doctors/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            var doctor = await _unitOfWork.Doctors.GetAsync(id);
+            var result = await _doctorService.DeleteAsync(id);
 
-            if (doctor == null)
-            {
+            if (!result.Successeded)
                 return NotFound();
-            }
-
-            _unitOfWork.Doctors.Delete(doctor);
-
-            await _unitOfWork.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
+        }
+
+        private async Task<IActionResult> DoctorControllerHandlerAsync(
+            int? id, string viewName)
+        {
+            if (!id.HasValue)
+                return BadRequest();
+
+            var result = await _doctorService.GetByIdAsync(id.Value);
+
+            if (!result.Successeded || result.Data is null)
+                return NotFound();
+
+            return View(viewName, result.Data);
         }
     }
 }

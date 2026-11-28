@@ -1,0 +1,46 @@
+﻿@model HealthCare.DAL.Models.Appointment
+
+@{
+    ViewData["Title"] = "Appointment Details";
+}
+
+<h1>Appointment Details</h1>
+
+<div class="card">
+    <div class="card-body">
+        <p>
+            <strong>Appointment Date:</strong>
+            @Model.AppointmentDate
+        </p>
+
+        <p>
+            <strong>Patient ID:</strong>
+            @Model.PatientId
+        </p>
+
+        <p>
+            <strong>Doctor ID:</strong>
+            @Model.DoctorId
+        </p>
+
+        <p>
+            <strong>Status:</strong>
+            @Model.Status
+        </p>
+
+        <p>
+            <strong>Notes:</strong>
+            @Model.Notes
+        </p>
+
+        <a asp-action="Edit"
+           asp-route-id="@Model.Id"
+           class="btn btn-warning">
+            Edit
+        </a>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Back to List
+        </a>
+    </div>
+</div>

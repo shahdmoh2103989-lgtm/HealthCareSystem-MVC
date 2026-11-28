@@ -7,21 +7,33 @@ namespace HealthCare.PL.Controllers
 {
     public class AppointmentsController : Controller
     {
-        private readonly IUnitOfWork _unitOfWork;
+        private const int PageSize = 10;
 
-        public AppointmentsController(IUnitOfWork unitOfWork)
+        private readonly IAppointmentService _appointmentService;
+        private readonly IPatientService _patientService;
+        private readonly IDoctorService _doctorService;
+
+        public AppointmentsController(
+            IAppointmentService appointmentService,
+            IPatientService patientService,
+            IDoctorService doctorService)
         {
-            _unitOfWork = unitOfWork;
+            _appointmentService = appointmentService;
+            _patientService = patientService;
+            _doctorService = doctorService;
         }
 
-        // GET: Appointments
-        public async Task<IActionResult> Index()
+        [HttpGet]
+        public async Task<IActionResult> Index(int pageIndex = 1)
         {
-            var appointments = await _unitOfWork.Appointments.GetAllAsync();
-            return View(appointments);
+            var result = await _appointmentService.GetAllAsync(pageIndex, PageSize);
+
+            if (!result.Successeded || result.Data is null)
+                return Problem(result.Error);
+
+            return View(result.Data);
         }
 
-        // GET: Appointments/Create
         [HttpGet]
         public async Task<IActionResult> Create()
         {
@@ -29,7 +41,6 @@ namespace HealthCare.PL.Controllers
             return View();
         }
 
-        // POST: Appointments/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Appointment appointment)
@@ -37,107 +48,116 @@ namespace HealthCare.PL.Controllers
             ModelState.Remove("Patient");
             ModelState.Remove("Doctor");
 
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
             {
-                Console.WriteLine("ModelState is Valid");
-
-                await _unitOfWork.Appointments.CreateAsync(appointment);
-                await _unitOfWork.SaveChangesAsync();
-
-                return RedirectToAction(nameof(Index));
+                await LoadPatientsAndDoctors();
+                return View(appointment);
             }
 
-            Console.WriteLine("ModelState is Invalid");
+            var result = await _appointmentService.CreateAsync(appointment);
 
-            foreach (var error in ModelState.Values.SelectMany(v => v.Errors))
+            if (!result.Successeded)
             {
-                Console.WriteLine(error.ErrorMessage);
+                ModelState.AddModelError(string.Empty, result.Error!);
+                await LoadPatientsAndDoctors();
+                return View(appointment);
             }
 
-            await LoadPatientsAndDoctors();
-            return View(appointment);
+            return RedirectToAction(nameof(Index));
         }
 
-        // GET: Appointments/Edit/5
         [HttpGet]
-        public async Task<IActionResult> Edit(int id)
+        public async Task<IActionResult> Details(int? id)
         {
-            var appointment = await _unitOfWork.Appointments.GetAsync(id);
-
-            if (appointment == null)
-            {
-                return NotFound();
-            }
-
-            await LoadPatientsAndDoctors();
-            return View(appointment);
+            return await AppointmentControllerHandlerAsync(id, nameof(Details));
         }
 
-        // POST: Appointments/Edit/5
+        [HttpGet]
+        public async Task<IActionResult> Edit(int? id)
+        {
+            if (!id.HasValue)
+                return BadRequest();
+
+            var result = await _appointmentService.GetByIdAsync(id.Value);
+
+            if (!result.Successeded || result.Data is null)
+                return NotFound();
+
+            await LoadPatientsAndDoctors();
+            return View(result.Data);
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Appointment appointment)
         {
             if (id != appointment.Id)
-            {
-                return NotFound();
-            }
+                return BadRequest();
 
             ModelState.Remove("Patient");
             ModelState.Remove("Doctor");
 
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
             {
-                _unitOfWork.Appointments.Update(appointment);
-                await _unitOfWork.SaveChangesAsync();
-
-                return RedirectToAction(nameof(Index));
+                await LoadPatientsAndDoctors();
+                return View(appointment);
             }
 
-            await LoadPatientsAndDoctors();
-            return View(appointment);
-        }
+            var result = await _appointmentService.UpdateAsync(appointment);
 
-        // GET: Appointments/Delete/5
-        [HttpGet]
-        public async Task<IActionResult> Delete(int id)
-        {
-            var appointment = await _unitOfWork.Appointments.GetAsync(id);
-
-            if (appointment == null)
+            if (!result.Successeded)
             {
-                return NotFound();
+                ModelState.AddModelError(string.Empty, result.Error!);
+                await LoadPatientsAndDoctors();
+                return View(appointment);
             }
-
-            return View(appointment);
-        }
-
-        // POST: Appointments/Delete/5
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
-        {
-            var appointment = await _unitOfWork.Appointments.GetAsync(id);
-
-            if (appointment == null)
-            {
-                return NotFound();
-            }
-
-            _unitOfWork.Appointments.Delete(appointment);
-            await _unitOfWork.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
         }
 
-        // Load Patients and Doctors
+        [HttpGet]
+        public async Task<IActionResult> Delete(int? id)
+        {
+            return await AppointmentControllerHandlerAsync(id, nameof(Delete));
+        }
+
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var result = await _appointmentService.DeleteAsync(id);
+
+            if (!result.Successeded)
+                return NotFound();
+
+            return RedirectToAction(nameof(Index));
+        }
+        private async Task<IActionResult> AppointmentControllerHandlerAsync(
+            int? id, string viewName)
+        {
+            if (!id.HasValue)
+                return BadRequest();
+
+            var result = await _appointmentService.GetByIdAsync(id.Value);
+
+            if (!result.Successeded || result.Data is null)
+                return NotFound();
+
+            return View(viewName, result.Data);
+        }
+
         private async Task LoadPatientsAndDoctors()
         {
-            var patients = await _unitOfWork.Patients.GetAllAsync();
-            var doctors = await _unitOfWork.Doctors.GetAllAsync();
+            var patientsResult = await _patientService.GetAllAsync(1, int.MaxValue);
+            var doctorsResult = await _doctorService.GetAllAsync(1, int.MaxValue);
 
-            ViewBag.Patients = new SelectList(patients, "Id", "FullName");
-            ViewBag.Doctors = new SelectList(doctors, "Id", "FullName");
+            ViewBag.Patients = new SelectList(
+                patientsResult.Data ?? Enumerable.Empty<Patient>(),
+                "Id", "FullName");
+
+            ViewBag.Doctors = new SelectList(
+                doctorsResult.Data ?? Enumerable.Empty<Doctor>(),
+                "Id", "FullName");
         }
     }
 }

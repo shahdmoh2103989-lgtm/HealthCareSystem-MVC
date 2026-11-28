@@ -1,5 +1,6 @@
 ﻿using HealthCare.BLL.Implementations;
 using HealthCare.BLL.Interfaces;
+using HealthCare.BLL.Services;
 using HealthCare.DAL.Data;
 using HealthCare.DAL.Models;
 using Microsoft.AspNetCore.Identity;
@@ -24,6 +25,10 @@ namespace HealthCare.PL.Extensions
                 .AddDefaultTokenProviders();
 
             services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+            services.AddScoped<IPatientService, PatientService>();
+            services.AddScoped<IDoctorService, DoctorService>();
+            services.AddScoped<IAppointmentService, AppointmentService>();
 
             return services;
         }
