@@ -1,0 +1,38 @@
+﻿@model HealthCare.PL.ViewModels.PatientViewModel
+
+<div class="form-group mb-3">
+    <label asp-for="FullName"></label>
+    <input readonly class="form-control" asp-for="FullName" />
+</div>
+
+<div class="form-group mb-3">
+    <label asp-for="Address"></label>
+    <input readonly class="form-control" asp-for="Address" />
+</div>
+
+<div class="form-group mb-3">
+    <label asp-for="Age"></label>
+    <input readonly class="form-control" asp-for="Age" />
+</div>
+
+<div class="form-group mb-3">
+    <label asp-for="Email"></label>
+    <input readonly class="form-control" asp-for="Email" />
+</div>
+
+<div class="form-group mb-3">
+    <label asp-for="PhoneNumber"></label>
+    <input readonly class="form-control" asp-for="PhoneNumber" />
+</div>
+
+@if (!string.IsNullOrEmpty(Model.ImageName))
+{
+    <div class="form-group mb-3">
+        <label>Patient Image</label>
+        <br />
+        <img src="~/Files/Patients/@Model.ImageName"
+             width="120"
+             height="120"
+             style="object-fit: cover;" />
+    </div>
+}

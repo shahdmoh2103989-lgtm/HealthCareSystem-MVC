@@ -12,43 +12,23 @@
 
 <hr />
 
-<div>
-    @if (!string.IsNullOrEmpty(Model.ImageName))
-    {
-        <div class="mb-3">
-            <img src="~/images/patients/@Model.ImageName"
-                 width="120"
-                 height="120"
-                 style="object-fit: cover;" />
-        </div>
-    }
+<div class="row">
+    <div class="col-md-6">
 
-    <dl class="row">
-        <dt class="col-sm-2">Full Name</dt>
-        <dd class="col-sm-10">@Model.FullName</dd>
+        <partial name="~/Views/PartialViews/DetailsDeletePartial.cshtml"
+                 model="Model" />
 
-        <dt class="col-sm-2">Email</dt>
-        <dd class="col-sm-10">@Model.Email</dd>
+        <form asp-action="Delete" method="post" class="mt-3">
+            <input type="hidden" asp-for="Id" />
 
-        <dt class="col-sm-2">Phone Number</dt>
-        <dd class="col-sm-10">@Model.PhoneNumber</dd>
+            <button type="submit" class="btn btn-danger">
+                Delete
+            </button>
 
-        <dt class="col-sm-2">Age</dt>
-        <dd class="col-sm-10">@Model.Age</dd>
+            <a asp-action="Index" class="btn btn-secondary">
+                Back to List
+            </a>
+        </form>
 
-        <dt class="col-sm-2">Address</dt>
-        <dd class="col-sm-10">@Model.Address</dd>
-    </dl>
-
-    <form asp-action="Delete" method="post">
-        <input type="hidden" asp-for="Id" />
-
-        <button type="submit" class="btn btn-danger">
-            Delete
-        </button>
-
-        <a asp-action="Index" class="btn btn-secondary">
-            Back to List
-        </a>
-    </form>
+    </div>
 </div>

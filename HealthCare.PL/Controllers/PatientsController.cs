@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using HealthCare.BLL.Interfaces;
 using HealthCare.DAL.Models;
+using HealthCare.PL.Utilities;
 using HealthCare.PL.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,16 +13,13 @@ namespace HealthCare.PL.Controllers
 
         private readonly IPatientService _patientService;
         private readonly IMapper _mapper;
-        private readonly IWebHostEnvironment _webHostEnvironment;
 
         public PatientsController(
             IPatientService patientService,
-            IMapper mapper,
-            IWebHostEnvironment webHostEnvironment)
+            IMapper mapper)
         {
             _patientService = patientService;
             _mapper = mapper;
-            _webHostEnvironment = webHostEnvironment;
         }
 
         [HttpGet]
@@ -57,7 +55,8 @@ namespace HealthCare.PL.Controllers
 
             if (model.Image is not null)
             {
-                patient.ImageName = await SaveImageAsync(model.Image);
+                patient.ImageName = DocumentSettings.UploadFile(
+                    model.Image, "Patients");
             }
 
             var result = await _patientService.CreateAsync(patient);
@@ -106,7 +105,7 @@ namespace HealthCare.PL.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
-            int id, PatientViewModel model)
+    int id, PatientViewModel model)
         {
             if (id != model.Id)
                 return BadRequest();
@@ -121,15 +120,19 @@ namespace HealthCare.PL.Controllers
                 return NotFound();
 
             var patient = patientResult.Data;
-            var oldImageName = patient.ImageName;
 
             _mapper.Map(model, patient);
 
-            patient.ImageName = oldImageName;
-
             if (model.Image is not null)
             {
-                patient.ImageName = await SaveImageAsync(model.Image);
+                if (!string.IsNullOrEmpty(patient.ImageName))
+                {
+                    DocumentSettings.DeleteFile(
+                        patient.ImageName, "Patients");
+                }
+
+                patient.ImageName = DocumentSettings.UploadFile(
+                    model.Image, "Patients");
             }
 
             var result = await _patientService.UpdateAsync(patient);
@@ -162,34 +165,26 @@ namespace HealthCare.PL.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
+            var patientResult = await _patientService.GetByIdAsync(id);
+
+            if (!patientResult.Successeded ||
+                patientResult.Data is null)
+                return NotFound();
+
+            var patient = patientResult.Data;
+
             var result = await _patientService.DeleteAsync(id);
 
             if (!result.Successeded)
                 return NotFound();
 
-            return RedirectToAction(nameof(Index));
-        }
-
-        private async Task<string> SaveImageAsync(IFormFile image)
-        {
-            var folderPath = Path.Combine(
-                _webHostEnvironment.WebRootPath,
-                "images",
-                "patients");
-
-            Directory.CreateDirectory(folderPath);
-
-            var imageName = Guid.NewGuid().ToString()
-                + Path.GetExtension(image.FileName);
-
-            var filePath = Path.Combine(folderPath, imageName);
-
-            using (var stream = new FileStream(filePath, FileMode.Create))
+            if (!string.IsNullOrEmpty(patient.ImageName))
             {
-                await image.CopyToAsync(stream);
+                DocumentSettings.DeleteFile(
+                    patient.ImageName, "Patients");
             }
 
-            return imageName;
+            return RedirectToAction(nameof(Index));
         }
     }
 }
