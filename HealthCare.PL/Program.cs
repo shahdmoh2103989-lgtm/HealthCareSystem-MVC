@@ -15,9 +15,12 @@ namespace HealthCare.PL
 
             if (!app.Environment.IsDevelopment())
             {
-                app.UseExceptionHandler("/Home/Error");
+                app.UseExceptionHandler("/Home/ServerError");
                 app.UseHsts();
             }
+
+            app.UseStatusCodePagesWithReExecute(
+                "/Home/StatusCode", "?code={0}");
 
             app.UseHttpsRedirection();
             app.UseRouting();

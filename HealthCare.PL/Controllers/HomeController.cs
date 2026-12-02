@@ -16,10 +16,29 @@ namespace HealthCare.PL.Controllers
             return View();
         }
 
+        public IActionResult ServerError()
+        {
+            return View("InternalServerError");
+        }
+
+        public IActionResult StatusCode(int code)
+        {
+            if (code == 404)
+                return View("NotFound");
+
+            if (code == 500)
+                return View("InternalServerError");
+
+            return View("NotFound");
+        }
+
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+            return View(new ErrorViewModel
+            {
+                RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier
+            });
         }
     }
 }

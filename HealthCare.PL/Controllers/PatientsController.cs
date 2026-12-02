@@ -105,7 +105,7 @@ namespace HealthCare.PL.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
-    int id, PatientViewModel model)
+            int id, PatientViewModel model)
         {
             if (id != model.Id)
                 return BadRequest();
@@ -163,9 +163,12 @@ namespace HealthCare.PL.Controllers
 
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
+        public async Task<IActionResult> DeleteConfirmed(int? id)
         {
-            var patientResult = await _patientService.GetByIdAsync(id);
+            if (!id.HasValue)
+                return BadRequest();
+
+            var patientResult = await _patientService.GetByIdAsync(id.Value);
 
             if (!patientResult.Successeded ||
                 patientResult.Data is null)
@@ -173,18 +176,26 @@ namespace HealthCare.PL.Controllers
 
             var patient = patientResult.Data;
 
-            var result = await _patientService.DeleteAsync(id);
+            var result = await _patientService.DeleteAsync(id.Value);
 
             if (!result.Successeded)
                 return NotFound();
 
-            if (!string.IsNullOrEmpty(patient.ImageName))
+            try
             {
-                DocumentSettings.DeleteFile(
-                    patient.ImageName, "Patients");
-            }
+                if (!string.IsNullOrEmpty(patient.ImageName))
+                {
+                    DocumentSettings.DeleteFile(
+                        patient.ImageName, "Patients");
+                }
 
-            return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                ModelState.AddModelError(string.Empty, ex.Message);
+                return Problem(ex.Message);
+            }
         }
     }
 }
